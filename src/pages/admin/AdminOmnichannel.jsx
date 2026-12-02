@@ -636,35 +636,35 @@ export default function AdminOmnichannel() {
         </TabsContent>
 
         <TabsContent value="catalogo" className="mt-6">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-4">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <label className="font-body text-xs text-muted-foreground">
-                Canal do envio
-                <select
-                  value={selectedChannel}
-                  onChange={(event) => setSelectedChannel(event.target.value)}
-                  className="mt-1 block border border-border bg-card px-3 py-2 text-sm text-foreground"
-                >
-                  <option value="all">Todos os canais</option>
-                  {channels.map((channel) => (
-                    <option key={channel.id} value={channel.id}>
-                      {channel.label} ({STATUS_LABEL[channel.status] || channel.status})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="font-body text-xs text-muted-foreground">
-                Buscar
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Nome ou SKU"
-                  className="mt-1 block border border-border bg-card px-3 py-2 text-sm text-foreground"
-                />
-              </label>
-            </div>
-            <div className="flex flex-col items-start gap-2 sm:items-end">
-              <div className="flex flex-wrap gap-2">
+          <div className="sticky top-0 z-20 -mx-1 mb-4 border-b border-border bg-background/95 px-1 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <label className="font-body text-xs text-muted-foreground">
+                  Canal do envio
+                  <select
+                    value={selectedChannel}
+                    onChange={(event) => setSelectedChannel(event.target.value)}
+                    className="mt-1 block border border-border bg-card px-3 py-2 text-sm text-foreground"
+                  >
+                    <option value="all">Todos os canais</option>
+                    {channels.map((channel) => (
+                      <option key={channel.id} value={channel.id}>
+                        {channel.label} ({STATUS_LABEL[channel.status] || channel.status})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="font-body text-xs text-muted-foreground">
+                  Buscar
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Nome ou SKU"
+                    className="mt-1 block border border-border bg-card px-3 py-2 text-sm text-foreground"
+                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => sendProducts(Object.keys(selected).filter((id) => selected[id]))}
@@ -681,13 +681,13 @@ export default function AdminOmnichannel() {
                 >
                   {busy === 'update' ? 'Atualizando…' : 'Atualizar'}
                 </button>
+                <p className="font-body text-xs text-muted-foreground max-w-xs">
+                  {showAllChannels
+                    ? 'Enviar publica nos canais conectados e ignora produtos sem estoque.'
+                    : 'Enviar publica no canal selecionado e ignora produtos sem estoque.'}
+                  {' '}Atualizar sincroniza preço e estoque dos anúncios já publicados.
+                </p>
               </div>
-              <p className="font-body text-xs text-muted-foreground max-w-sm text-left sm:text-right">
-                {showAllChannels
-                  ? 'Enviar publica nos canais conectados e ignora produtos sem estoque.'
-                  : 'Enviar publica no canal selecionado e ignora produtos sem estoque.'}
-                {' '}Atualizar sincroniza preço e estoque dos anúncios já publicados.
-              </p>
             </div>
           </div>
           <div className="overflow-auto border border-border">
@@ -710,7 +710,11 @@ export default function AdminOmnichannel() {
                   {visibleChannels.map((channel) => (
                     <th
                       key={channel.id}
-                      className="px-3 py-3 font-medium whitespace-nowrap align-top"
+                      className={`px-3 py-3 font-medium whitespace-nowrap align-top ${
+                        showAllChannels
+                          ? ''
+                          : 'sticky right-0 z-10 bg-secondary shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.12)]'
+                      }`}
                       title={STATUS_LABEL[channel.status] || channel.status}
                     >
                       <div>{showAllChannels ? channel.label : 'Status'}</div>
@@ -730,7 +734,11 @@ export default function AdminOmnichannel() {
                       </select>
                     </th>
                   ))}
-                  <th className="px-3 py-3 font-medium">Ações</th>
+                  {showAllChannels && (
+                    <th className="sticky right-0 z-10 bg-secondary px-3 py-3 font-medium shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.12)]">
+                      Ações
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -876,68 +884,97 @@ export default function AdminOmnichannel() {
                               .map((row) => [row.external_id, row]),
                           ).values()]
                           : [];
+                        const statusSticky = !showAllChannels
+                          ? 'sticky right-0 z-10 bg-background shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.12)]'
+                          : '';
                         return (
-                          <td key={channel.id} className="px-3 py-3 align-top">
-                            {platformListing ? (
-                              <>
+                          <td key={channel.id} className={`px-3 py-3 align-top ${statusSticky}`}>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {platformListing ? (
                                 <span className={`px-2 py-1 text-xs whitespace-nowrap ${statusClass(platformListing.status)}`}>
                                   {STATUS_LABEL[platformListing.status] || platformListing.status}
                                 </span>
-                                {adLinks.map((row) => (
-                                  <a
-                                    key={row.external_id}
-                                    href={mercadoLivreItemUrl(row.external_id)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="mt-1 block text-xs text-primary hover:underline whitespace-nowrap"
+                              ) : (
+                                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                  {channel.status === 'connected' ? 'Não enviado' : 'Desconectado'}
+                                </span>
+                              )}
+                              {!showAllChannels && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => sendProducts([product.id])}
+                                    disabled={Boolean(busy) || (Number(product.quantity) || 0) <= 0}
+                                    title={(Number(product.quantity) || 0) <= 0
+                                      ? 'Produto sem estoque'
+                                      : `Enviar para ${channelLabel(selectedChannel)}`}
+                                    className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
                                   >
-                                    {adLinks.length > 1 && row.external_sku
-                                      ? `Ver anúncio (${row.external_sku})`
-                                      : 'Ver anúncio'}
-                                  </a>
-                                ))}
-                                {platformListing.last_error && (
-                                  <p className="text-xs text-destructive mt-1 max-w-[160px]">{platformListing.last_error}</p>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                {channel.status === 'connected' ? 'Não enviado' : 'Desconectado'}
-                              </span>
+                                    {busy === `send-${product.id}` || busy === 'send' ? 'Enviando…' : 'Enviar'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateProducts([product.id])}
+                                    disabled={Boolean(busy)}
+                                    title="Atualizar preço e estoque nos anúncios já publicados"
+                                    className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
+                                  >
+                                    {busy === `update-${product.id}` || busy === 'update' ? 'Atualizando…' : 'Atualizar'}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                            {adLinks.map((row) => (
+                              <a
+                                key={row.external_id}
+                                href={mercadoLivreItemUrl(row.external_id)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 block text-xs text-primary hover:underline whitespace-nowrap"
+                              >
+                                {adLinks.length > 1 && row.external_sku
+                                  ? `Ver anúncio (${row.external_sku})`
+                                  : 'Ver anúncio'}
+                              </a>
+                            ))}
+                            {platformListing?.last_error && (
+                              <p className="text-xs text-destructive mt-1 max-w-[160px]">{platformListing.last_error}</p>
                             )}
                           </td>
                         );
                       })}
-                      <td className="px-3 py-3 align-top">
-                        <div className="flex flex-col gap-1">
-                          <button
-                            type="button"
-                            onClick={() => sendProducts([product.id])}
-                            disabled={Boolean(busy) || (Number(product.quantity) || 0) <= 0}
-                            title={(Number(product.quantity) || 0) <= 0
-                              ? 'Produto sem estoque'
-                              : (showAllChannels ? 'Enviar para os canais conectados' : `Enviar para ${channelLabel(selectedChannel)}`)}
-                            className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
-                          >
-                            {busy === `send-${product.id}` || busy === 'send' ? 'Enviando…' : 'Enviar'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateProducts([product.id])}
-                            disabled={Boolean(busy)}
-                            title="Atualizar preço e estoque nos anúncios já publicados"
-                            className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
-                          >
-                            {busy === `update-${product.id}` || busy === 'update' ? 'Atualizando…' : 'Atualizar'}
-                          </button>
-                        </div>
-                      </td>
+                      {showAllChannels && (
+                        <td className="sticky right-0 z-10 bg-background px-3 py-3 align-top shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.12)]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => sendProducts([product.id])}
+                              disabled={Boolean(busy) || (Number(product.quantity) || 0) <= 0}
+                              title={(Number(product.quantity) || 0) <= 0
+                                ? 'Produto sem estoque'
+                                : 'Enviar para os canais conectados'}
+                              className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
+                            >
+                              {busy === `send-${product.id}` || busy === 'send' ? 'Enviando…' : 'Enviar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateProducts([product.id])}
+                              disabled={Boolean(busy)}
+                              title="Atualizar preço e estoque nos anúncios já publicados"
+                              className="border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50"
+                            >
+                              {busy === `update-${product.id}` || busy === 'update' ? 'Atualizando…' : 'Atualizar'}
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
                 {!products.length && (
                   <tr>
-                    <td colSpan={6 + (showAllChannels ? 0 : 2) + visibleChannels.length} className="px-3 py-6 text-muted-foreground">Nenhum produto encontrado.</td>
+                    <td colSpan={5 + (showAllChannels ? 1 : 2) + visibleChannels.length} className="px-3 py-6 text-muted-foreground">Nenhum produto encontrado.</td>
                   </tr>
                 )}
               </tbody>
